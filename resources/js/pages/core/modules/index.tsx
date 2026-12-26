@@ -27,8 +27,12 @@ export default function ModulesIndex({ modules }: ModulesIndexProps) {
     const verticalModules = modules.filter(
         (module) => module.category === 'vertical',
     );
+    const operationsModules = modules.filter(
+        (module) =>
+            module.category === 'operations' || module.category === 'growth',
+    );
     const integrationModules = modules.filter(
-        (module) => module.category !== 'vertical',
+        (module) => module.category === 'integration',
     );
 
     const toggleModule = (module: ModuleDefinition) => {
@@ -164,6 +168,17 @@ export default function ModulesIndex({ modules }: ModulesIndexProps) {
                     </div>
                     <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
                         {verticalModules.map(renderModuleCard)}
+                    </div>
+                </section>
+
+                <section className="space-y-3">
+                    <div>
+                        <h2 className="text-sm font-semibold tracking-wide text-muted-foreground uppercase">
+                            Modul Keuangan, Akuntansi, Operasional &amp; Audit
+                        </h2>
+                    </div>
+                    <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
+                        {operationsModules.map(renderModuleCard)}
                     </div>
                 </section>
 

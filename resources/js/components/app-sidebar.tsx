@@ -1,5 +1,16 @@
 import { Link } from '@inertiajs/react';
-import { Blocks, LayoutGrid, ShieldCheck, Store } from 'lucide-react';
+import {
+    BarChart3,
+    Blocks,
+    Clock,
+    LayoutGrid,
+    Package,
+    PackagePlus,
+    ShieldCheck,
+    ShoppingCart,
+    Store,
+    Users,
+} from 'lucide-react';
 import { NavMain } from '@/components/nav-main';
 import { NavUser } from '@/components/nav-user';
 import { OutletSwitcher } from '@/components/outlet-switcher';
@@ -33,8 +44,57 @@ export function AppSidebar() {
         },
     ];
 
-    if (!currentOutlet || hasPermission('core.outlets.manage')) {
+    if (currentOutlet && hasPermission('core.pos.access')) {
         coreNavItems.push({
+            title: 'Kasir (POS)',
+            href: '/pos',
+            icon: ShoppingCart,
+        });
+    }
+
+    if (currentOutlet && hasPermission('core.shifts.manage')) {
+        coreNavItems.push({
+            title: 'Shift & Kas',
+            href: '/shifts',
+            icon: Clock,
+        });
+    }
+
+    if (currentOutlet && hasPermission('core.items.manage')) {
+        coreNavItems.push(
+            {
+                title: 'Katalog Produk & Jasa',
+                href: '/catalog',
+                icon: Package,
+            },
+            {
+                title: 'Pelanggan & Supplier',
+                href: '/contacts',
+                icon: Users,
+            },
+        );
+    }
+
+    if (currentOutlet && hasPermission('core.stock.manage')) {
+        coreNavItems.push({
+            title: 'Kulakan (Stok Masuk)',
+            href: '/purchases',
+            icon: PackagePlus,
+        });
+    }
+
+    if (currentOutlet && hasPermission('core.reports.view')) {
+        coreNavItems.push({
+            title: 'Laporan & Backup',
+            href: '/reports',
+            icon: BarChart3,
+        });
+    }
+
+    const adminNavItems: NavItem[] = [];
+
+    if (!currentOutlet || hasPermission('core.outlets.manage')) {
+        adminNavItems.push({
             title: 'Outlet & Unit Usaha',
             href: '/outlets',
             icon: Store,
@@ -42,7 +102,7 @@ export function AppSidebar() {
     }
 
     if (currentOutlet && hasPermission('core.modules.manage')) {
-        coreNavItems.push({
+        adminNavItems.push({
             title: 'Modul Bidang',
             href: '/modules',
             icon: Blocks,
@@ -50,7 +110,7 @@ export function AppSidebar() {
     }
 
     if (currentOutlet && hasPermission('core.roles.manage')) {
-        coreNavItems.push({
+        adminNavItems.push({
             title: 'Role & Hak Akses',
             href: '/roles',
             icon: ShieldCheck,
@@ -65,6 +125,28 @@ export function AppSidebar() {
 
             <SidebarContent>
                 <NavMain items={coreNavItems} />
+
+                {adminNavItems.length > 0 && (
+                    <SidebarGroup className="px-2 py-0">
+                        <SidebarGroupLabel>Administrasi</SidebarGroupLabel>
+                        <SidebarMenu>
+                            {adminNavItems.map((item) => (
+                                <SidebarMenuItem key={item.title}>
+                                    <SidebarMenuButton
+                                        asChild
+                                        isActive={isCurrentUrl(item.href)}
+                                        tooltip={{ children: item.title }}
+                                    >
+                                        <Link href={item.href} prefetch>
+                                            {item.icon && <item.icon />}
+                                            <span>{item.title}</span>
+                                        </Link>
+                                    </SidebarMenuButton>
+                                </SidebarMenuItem>
+                            ))}
+                        </SidebarMenu>
+                    </SidebarGroup>
+                )}
 
                 {moduleNavigation.map((group) => (
                     <SidebarGroup key={group.module_key} className="px-2 py-0">

@@ -4,8 +4,11 @@ namespace App\Core\Http\Controllers;
 
 use App\Core\Context\OutletContext;
 use App\Core\Contracts\WhatsAppDriverInterface;
+use App\Core\Models\CashShift;
+use App\Core\Models\Item;
 use App\Core\Models\OutletNotification;
 use App\Core\Models\Role;
+use App\Core\Models\Transaction;
 use App\Core\Support\ModuleRegistry;
 use App\Http\Controllers\Controller;
 use Illuminate\Http\Request;
@@ -34,6 +37,38 @@ class DashboardController extends Controller
                 }
             })
             ->count();
+
+        $todaySales = $outlet
+            ? (float) Transaction::query()
+                ->where('outlet_id', $outlet->id)
+                ->where('status', 'completed')
+                ->whereDate('transacted_at', today())
+                ->sum('total_amount')
+            : 0.0;
+
+        $todayTransactionsCount = $outlet
+            ? Transaction::query()
+                ->where('outlet_id', $outlet->id)
+                ->where('status', 'completed')
+                ->whereDate('transacted_at', today())
+                ->count()
+            : 0;
+
+        $lowStockCount = $outlet
+            ? Item::query()
+                ->where('outlet_id', $outlet->id)
+                ->where('item_type', 'product')
+                ->where('track_stock', true)
+                ->whereColumn('stock_qty', '<=', 'min_stock')
+                ->count()
+            : 0;
+
+        $hasOpenShift = $outlet
+            ? CashShift::query()
+                ->where('outlet_id', $outlet->id)
+                ->where('status', 'open')
+                ->exists()
+            : false;
 
         $notificationsQuery = OutletNotification::query()->visibleFor($user, $outlet);
         $unreadNotificationsCount = (clone $notificationsQuery)->whereNull('read_at')->count();
@@ -67,6 +102,10 @@ class DashboardController extends Controller
                 'membersCount' => $membersCount,
                 'rolesCount' => $rolesCount,
                 'unreadNotificationsCount' => $unreadNotificationsCount,
+                'todaySales' => round($todaySales, 2),
+                'todayTransactionsCount' => $todayTransactionsCount,
+                'lowStockCount' => $lowStockCount,
+                'hasOpenShift' => $hasOpenShift,
             ],
             'systemHealth' => [
                 'databaseDriver' => (string) config('database.default'),

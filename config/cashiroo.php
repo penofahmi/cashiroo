@@ -1,22 +1,37 @@
 <?php
 
+use App\Modules\Accounting\AccountingModule;
+use App\Modules\AuditLog\AuditLogModule;
+use App\Modules\Finance\FinanceModule;
 use App\Modules\Fnb\FnbModule;
+use App\Modules\Promo\PromoModule;
 use App\Modules\Retail\RetailModule;
+use App\Modules\Staff\StaffModule;
 use App\Modules\WhatsApp\WhatsAppModule;
 use App\Modules\Workshop\WorkshopModule;
 
 return [
     /*
     |--------------------------------------------------------------------------
-    | Registered Business & Integration Modules
+    | Registered Business & Operational Modules
     |--------------------------------------------------------------------------
-    | Tambahkan class modul baru di sini (misal LaundryModule, SalonModule)
-    | untuk otomatis muncul di Outlet Module Manager, RBAC, dan Sidebar.
+    | Tambahkan class modul baru di sini untuk otomatis muncul di Outlet
+    | Module Manager, RBAC Modular, dan Sidebar Dinamis.
     */
     'modules' => [
+        // Bidang Usaha (Vertical)
         RetailModule::class,
         FnbModule::class,
         WorkshopModule::class,
+
+        // Operasional, Keuangan & Keamanan
+        FinanceModule::class,
+        AccountingModule::class,
+        PromoModule::class,
+        StaffModule::class,
+        AuditLogModule::class,
+
+        // Integrasi
         WhatsAppModule::class,
     ],
 
@@ -24,7 +39,6 @@ return [
     |--------------------------------------------------------------------------
     | Preset Business Types (Extensible)
     |--------------------------------------------------------------------------
-    | Outlet dapat memilih salah satu tipe di bawah atau tipe custom lain.
     */
     'business_types' => [
         'retail' => [

@@ -5,6 +5,7 @@ namespace App\Core\Http\Controllers;
 use App\Core\Context\OutletContext;
 use App\Core\Models\OutletModule;
 use App\Core\Models\OutletNotification;
+use App\Core\Support\AuditLogger;
 use App\Core\Support\ModuleRegistry;
 use App\Http\Controllers\Controller;
 use Illuminate\Http\RedirectResponse;
@@ -80,6 +81,15 @@ class ModuleController extends Controller
             'body' => "Modul {$module->name()} baru saja {$statusLabel} untuk outlet {$outlet->name}. Menu sidebar dan izin role telah disesuaikan.",
             'action_url' => '/modules',
         ]);
+
+        AuditLogger::record(
+            action: 'module.toggle',
+            description: "Modul {$module->name()} {$statusLabel} pada outlet {$outlet->name}",
+            outlet: $outlet,
+            user: $request->user(),
+            moduleKey: $moduleKey,
+            properties: ['module_key' => $moduleKey, 'is_enabled' => $enable],
+        );
 
         return back()->with('success', "Modul {$module->name()} berhasil {$statusLabel} untuk {$outlet->name}.");
     }

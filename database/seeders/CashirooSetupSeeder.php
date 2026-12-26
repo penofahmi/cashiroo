@@ -2,10 +2,14 @@
 
 namespace Database\Seeders;
 
+use App\Core\Models\Category;
+use App\Core\Models\Customer;
+use App\Core\Models\Item;
 use App\Core\Models\Outlet;
 use App\Core\Models\OutletModule;
 use App\Core\Models\OutletNotification;
 use App\Core\Models\Role;
+use App\Core\Models\Supplier;
 use App\Core\Support\ModuleRegistry;
 use App\Models\User;
 use Illuminate\Database\Seeder;
@@ -88,7 +92,7 @@ class CashirooSetupSeeder extends Seeder
         );
 
         foreach ($registry->all() as $module) {
-            $shouldEnable = in_array($module->key(), ['retail', 'whatsapp'], true);
+            $shouldEnable = in_array($module->key(), ['retail', 'whatsapp', 'audit_log'], true);
 
             OutletModule::query()->firstOrCreate(
                 [
@@ -147,6 +151,102 @@ class CashirooSetupSeeder extends Seeder
                 'title' => 'Siapkan role kasir & anggota keluarga',
                 'body' => 'Atur role Kasir, Gudang, Dapur, atau Mekanik di menu Role & Hak Akses sebelum operasional harian.',
                 'action_url' => '/roles',
+            ]);
+        }
+
+        if (Category::query()->where('outlet_id', $outlet->id)->doesntExist()) {
+            $catSembako = Category::query()->create([
+                'outlet_id' => $outlet->id,
+                'name' => 'Sembako & Harian',
+                'slug' => 'sembako-harian',
+                'type' => 'product',
+            ]);
+
+            $catMinuman = Category::query()->create([
+                'outlet_id' => $outlet->id,
+                'name' => 'Minuman & Snack',
+                'slug' => 'minuman-snack',
+                'type' => 'product',
+            ]);
+
+            $catJasa = Category::query()->create([
+                'outlet_id' => $outlet->id,
+                'name' => 'Layanan & Jasa',
+                'slug' => 'layanan-jasa',
+                'type' => 'service',
+            ]);
+
+            Item::query()->create([
+                'outlet_id' => $outlet->id,
+                'category_id' => $catSembako->id,
+                'sku' => 'SMB-001',
+                'barcode' => '899100100001',
+                'name' => 'Beras Premium 5kg',
+                'item_type' => 'product',
+                'unit' => 'sak',
+                'cost_price' => 68000,
+                'sell_price' => 75000,
+                'stock_qty' => 20,
+                'min_stock' => 5,
+                'track_stock' => true,
+            ]);
+
+            Item::query()->create([
+                'outlet_id' => $outlet->id,
+                'category_id' => $catSembako->id,
+                'sku' => 'SMB-002',
+                'barcode' => '899100100002',
+                'name' => 'Minyak Goreng 1L',
+                'item_type' => 'product',
+                'unit' => 'pouch',
+                'cost_price' => 15500,
+                'sell_price' => 18000,
+                'stock_qty' => 35,
+                'min_stock' => 8,
+                'track_stock' => true,
+            ]);
+
+            Item::query()->create([
+                'outlet_id' => $outlet->id,
+                'category_id' => $catMinuman->id,
+                'sku' => 'MNM-001',
+                'barcode' => '899100200001',
+                'name' => 'Air Mineral 600ml',
+                'item_type' => 'product',
+                'unit' => 'botol',
+                'cost_price' => 2500,
+                'sell_price' => 4000,
+                'stock_qty' => 48,
+                'min_stock' => 12,
+                'track_stock' => true,
+            ]);
+
+            Item::query()->create([
+                'outlet_id' => $outlet->id,
+                'category_id' => $catJasa->id,
+                'sku' => 'JSA-001',
+                'name' => 'Jasa Antar Lokal',
+                'item_type' => 'service',
+                'unit' => 'kali',
+                'cost_price' => 0,
+                'sell_price' => 5000,
+                'stock_qty' => 0,
+                'min_stock' => 0,
+                'track_stock' => false,
+            ]);
+
+            Customer::query()->create([
+                'outlet_id' => $outlet->id,
+                'name' => 'Pelanggan Tetap',
+                'phone' => '081234567890',
+                'address' => 'Sekitar Toko',
+            ]);
+
+            Supplier::query()->create([
+                'outlet_id' => $outlet->id,
+                'name' => 'Agen Grosir Makmur',
+                'phone' => '081298765432',
+                'address' => 'Pasar Induk',
             ]);
         }
     }

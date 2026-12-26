@@ -13,8 +13,8 @@ import {
     Power,
     Server,
     ShieldCheck,
+    ShoppingCart,
     Sparkles,
-    Store,
     Users,
 } from 'lucide-react';
 import { useState } from 'react';
@@ -30,6 +30,7 @@ import {
 } from '@/components/ui/card';
 import { Separator } from '@/components/ui/separator';
 import { useCashiroo } from '@/hooks/use-cashiroo';
+import { formatRupiah } from '@/lib/format';
 import { resolveModuleIcon } from '@/lib/module-icons';
 import { dashboard } from '@/routes';
 import type { ModuleDefinition, OutletNotificationItem } from '@/types';
@@ -44,6 +45,10 @@ type DashboardProps = {
         membersCount: number;
         rolesCount: number;
         unreadNotificationsCount: number;
+        todaySales: number;
+        todayTransactionsCount: number;
+        lowStockCount: number;
+        hasOpenShift: boolean;
     };
     systemHealth: {
         databaseDriver: string;
@@ -66,7 +71,7 @@ const roadmapPhases = [
     {
         phase: 'Fase 1',
         label: 'Core POS, Shift Kasir, Struk & Backup DB',
-        done: false,
+        done: true,
     },
     {
         phase: 'Fase 2',
@@ -117,8 +122,6 @@ export default function Dashboard({
 
     const canManageModules = hasPermission('core.modules.manage');
     const canManageRoles = hasPermission('core.roles.manage');
-    const canManageOutlets =
-        !currentOutlet || hasPermission('core.outlets.manage');
 
     const handleQuickToggle = (module: ModuleDefinition) => {
         if (!canManageModules) {
@@ -175,6 +178,14 @@ export default function Dashboard({
                         </div>
 
                         <div className="flex flex-wrap gap-2">
+                            {hasPermission('core.pos.access') && (
+                                <Button asChild size="sm">
+                                    <Link href="/pos">
+                                        <ShoppingCart className="mr-2 size-4" />
+                                        Buka Kasir (POS)
+                                    </Link>
+                                </Button>
+                            )}
                             <Button
                                 variant="secondary"
                                 size="sm"
@@ -191,14 +202,6 @@ export default function Dashboard({
                                     </Link>
                                 </Button>
                             )}
-                            {canManageOutlets && (
-                                <Button asChild size="sm">
-                                    <Link href="/outlets">
-                                        <Store className="mr-2 size-4" />
-                                        Kelola Outlet
-                                    </Link>
-                                </Button>
-                            )}
                         </div>
                     </CardContent>
                 </Card>
@@ -207,16 +210,19 @@ export default function Dashboard({
                     <Card>
                         <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
                             <CardTitle className="text-sm font-medium">
-                                Unit Usaha / Outlet
+                                Omzet Hari Ini
                             </CardTitle>
-                            <Store className="size-4 text-muted-foreground" />
+                            <ShoppingCart className="size-4 text-muted-foreground" />
                         </CardHeader>
                         <CardContent>
                             <div className="text-2xl font-bold">
-                                {stats.totalOutlets}
+                                {formatRupiah(stats.todaySales)}
                             </div>
                             <p className="text-xs text-muted-foreground">
-                                Aktif: {currentOutlet?.code ?? '-'}
+                                {stats.todayTransactionsCount} transaksi ·{' '}
+                                {stats.hasOpenShift
+                                    ? 'Shift kasir buka'
+                                    : 'Shift belum dibuka'}
                             </p>
                         </CardContent>
                     </Card>
