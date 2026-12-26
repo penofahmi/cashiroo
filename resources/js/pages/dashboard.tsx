@@ -8,6 +8,11 @@ import { QuickModulesCard } from '@/components/dashboard/quick-modules-card';
 import { RecentNotificationsCard } from '@/components/dashboard/recent-notifications-card';
 import { RoadmapCard } from '@/components/dashboard/roadmap-card';
 import {
+    type DashboardRecentTx,
+    SalesOverviewCard,
+    type WeeklySalePoint,
+} from '@/components/dashboard/sales-overview-card';
+import {
     SystemHealthCard,
     type SystemHealthInfo,
 } from '@/components/dashboard/system-health-card';
@@ -17,6 +22,8 @@ import type { ModuleDefinition, OutletNotificationItem } from '@/types';
 type DashboardProps = {
     modules: ModuleDefinition[];
     stats: DashboardStats;
+    weeklySales: WeeklySalePoint[];
+    recentTransactions: DashboardRecentTx[];
     systemHealth: SystemHealthInfo;
     recentNotifications: OutletNotificationItem[];
 };
@@ -24,6 +31,8 @@ type DashboardProps = {
 export default function Dashboard({
     modules,
     stats,
+    weeklySales,
+    recentTransactions,
     systemHealth,
     recentNotifications,
 }: DashboardProps) {
@@ -32,8 +41,12 @@ export default function Dashboard({
             <Head title="Dashboard Admin" />
 
             <div className="flex flex-1 flex-col gap-6 p-4 md:p-6">
-                <DashboardHeroCard />
+                <DashboardHeroCard hasOpenShift={stats.hasOpenShift} />
                 <DashboardKpiGrid stats={stats} />
+                <SalesOverviewCard
+                    weeklySales={weeklySales}
+                    recentTransactions={recentTransactions}
+                />
 
                 <div className="grid gap-6 lg:grid-cols-3">
                     <div className="space-y-6 lg:col-span-2">

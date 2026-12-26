@@ -70,14 +70,12 @@ class WhatsAppModule implements CashirooModuleInterface
                 'href' => '/modules/whatsapp/inbox',
                 'icon' => 'MessageSquarePlus',
                 'permission' => 'whatsapp.inbox.handle',
-                'badge' => 'Fase 5',
             ],
             [
                 'title' => 'Pengaturan WA',
                 'href' => '/modules/whatsapp/settings',
                 'icon' => 'Webhook',
                 'permission' => 'whatsapp.settings.manage',
-                'badge' => 'Fase 5',
             ],
         ];
     }

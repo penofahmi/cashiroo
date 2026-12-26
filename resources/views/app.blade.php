@@ -5,17 +5,21 @@
         <meta name="viewport" content="width=device-width, initial-scale=1">
         <meta name="csrf-token" content="{{ csrf_token() }}">
 
-        {{-- Inline script to detect system dark mode preference and apply it immediately --}}
+        {{-- Inline script to detect system dark mode & color theme preference and apply immediately --}}
         <script>
             (function() {
                 const appearance = '{{ $appearance ?? "system" }}';
+                const storedAppearance = localStorage.getItem('appearance') || appearance;
 
-                if (appearance === 'system') {
-                    const prefersDark = window.matchMedia('(prefers-color-scheme: dark)').matches;
+                if (storedAppearance === 'dark' || (storedAppearance === 'system' && window.matchMedia('(prefers-color-scheme: dark)').matches)) {
+                    document.documentElement.classList.add('dark');
+                } else {
+                    document.documentElement.classList.remove('dark');
+                }
 
-                    if (prefersDark) {
-                        document.documentElement.classList.add('dark');
-                    }
+                const colorTheme = localStorage.getItem('cashiroo-color-theme') || 'zinc';
+                if (colorTheme && colorTheme !== 'zinc') {
+                    document.documentElement.dataset.theme = colorTheme;
                 }
             })();
         </script>

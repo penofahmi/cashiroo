@@ -11,6 +11,8 @@ use App\Core\Models\OutletNotification;
 use App\Core\Models\Transaction;
 use App\Core\Support\AuditLogger;
 use App\Http\Controllers\Controller;
+use App\Modules\Fnb\Models\FnbOrder;
+use App\Modules\Fnb\Models\FnbTable;
 use App\Modules\Retail\Models\CustomerCredit;
 use App\Modules\Retail\Models\ItemUnit;
 use App\Modules\Retail\Models\ItemWholesaleTier;
@@ -29,6 +31,7 @@ class PosController extends Controller
     {
         $outlet = $outletContext->current();
         $hasRetail = $outlet?->hasModule('retail') ?? false;
+        $hasFnb = $outlet?->hasModule('fnb') ?? false;
 
         $categories = $outlet
             ? Category::query()
@@ -97,6 +100,22 @@ class PosController extends Controller
                 ->first(['id', 'shift_code', 'opened_at', 'opening_cash'])
             : null;
 
+        $fnbTables = ($outlet && $hasFnb)
+            ? FnbTable::query()
+                ->where('outlet_id', $outlet->id)
+                ->where('is_active', true)
+                ->orderBy('area')
+                ->orderBy('code')
+                ->get(['id', 'code', 'name', 'area', 'status'])
+            : collect();
+
+        $openBillsCount = ($outlet && $hasFnb)
+            ? FnbOrder::query()
+                ->where('outlet_id', $outlet->id)
+                ->where('bill_status', 'open')
+                ->count()
+            : 0;
+
         return Inertia::render('core/pos/index', [
             'categories' => $categories,
             'items' => $items,
@@ -107,6 +126,8 @@ class PosController extends Controller
                 'opened_at' => $activeShift->opened_at?->format('d M Y H:i'),
                 'opening_cash' => $activeShift->opening_cash,
             ] : null,
+            'fnbTables' => $fnbTables,
+            'openBillsCount' => $openBillsCount,
             'outletReceipt' => $outlet ? [
                 'name' => $outlet->name,
                 'phone' => $outlet->phone,

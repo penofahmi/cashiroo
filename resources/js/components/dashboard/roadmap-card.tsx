@@ -30,17 +30,27 @@ const roadmapPhases = [
     {
         phase: 'Fase 3',
         label: 'Modul F&B (Meja, Open Bill, Dapur)',
-        done: false,
+        done: true,
     },
     {
         phase: 'Fase 4',
         label: 'Modul Bengkel (Kendaraan, SPK & Komisi)',
-        done: false,
+        done: true,
     },
     {
         phase: 'Fase 5',
-        label: 'WhatsApp Gateway & Keuangan/Akuntansi',
-        done: false,
+        label: 'Modul WhatsApp Gateway (Order Masuk & Struk WA)',
+        done: true,
+    },
+    {
+        phase: 'Fase 6',
+        label: 'Keuangan Multi-Dompet & Akuntansi Jurnal Penuh',
+        done: true,
+    },
+    {
+        phase: 'Fase 7',
+        label: 'Modul Promo/Loyalty & Pegawai/Absensi/Gaji',
+        done: true,
     },
 ];
 

@@ -65,14 +65,12 @@ class PromoModule implements CashirooModuleInterface
                 'href' => '/modules/promo/campaigns',
                 'icon' => 'TicketPercent',
                 'permission' => 'promo.campaigns.manage',
-                'badge' => 'Rencana',
             ],
             [
                 'title' => 'Poin Pelanggan',
                 'href' => '/modules/promo/loyalty',
                 'icon' => 'Gift',
                 'permission' => 'promo.loyalty.manage',
-                'badge' => 'Rencana',
             ],
         ];
     }

@@ -1,6 +1,13 @@
+export type * from './accounting';
 export type * from './auth';
 export type * from './cashiroo';
+export type * from './finance';
+export type * from './fnb';
 export type * from './navigation';
 export type * from './pos';
+export type * from './promo';
 export type * from './retail';
+export type * from './staff';
 export type * from './ui';
+export type * from './whatsapp';
+export type * from './workshop';

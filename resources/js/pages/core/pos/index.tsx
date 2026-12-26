@@ -1,5 +1,5 @@
-import { Head, Link } from '@inertiajs/react';
-import { AlertTriangle, History } from 'lucide-react';
+import { Head, Link, router } from '@inertiajs/react';
+import { AlertTriangle, Armchair, History, Receipt } from 'lucide-react';
 import { useMemo, useRef, useState } from 'react';
 import { toast } from 'sonner';
 import { PageHeader } from '@/components/common/page-header';
@@ -9,12 +9,22 @@ import { PosCheckoutDialog } from '@/components/pos/pos-checkout-dialog';
 import { ThermalReceiptDialog } from '@/components/pos/thermal-receipt-dialog';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
+import {
+    Select,
+    SelectContent,
+    SelectItem,
+    SelectTrigger,
+    SelectValue,
+} from '@/components/ui/select';
 import { useCashiroo } from '@/hooks/use-cashiroo';
 import { usePosCart } from '@/hooks/use-pos-cart';
+import { getCsrfToken } from '@/lib/csrf';
 import type {
     ActiveShiftSummary,
     CategoryOption,
     ContactRecord,
+    FnbOrderType,
+    FnbTableOption,
     OutletReceiptMeta,
     PosItem,
     ReceiptData,
@@ -25,6 +35,8 @@ type PosIndexProps = {
     items: PosItem[];
     customers: ContactRecord[];
     activeShift: ActiveShiftSummary | null;
+    fnbTables?: FnbTableOption[];
+    openBillsCount?: number;
     outletReceipt: OutletReceiptMeta;
 };
 
@@ -33,19 +45,79 @@ export default function PosIndex({
     items,
     customers,
     activeShift,
+    fnbTables = [],
+    openBillsCount = 0,
     outletReceipt,
 }: PosIndexProps) {
     const { hasPermission, hasModule } = useCashiroo();
     const canDiscount = hasPermission('core.pos.discount');
     const hasRetail = hasModule('retail');
+    const hasFnb = hasModule('fnb');
 
     const [search, setSearch] = useState('');
     const [selectedCategory, setSelectedCategory] = useState<string>('all');
     const [checkoutOpen, setCheckoutOpen] = useState(false);
     const [receipt, setReceipt] = useState<ReceiptData | null>(null);
+    const [fnbOrderType, setFnbOrderType] = useState<FnbOrderType>('dine_in');
+    const [fnbTableId, setFnbTableId] = useState<string>('none');
+    const [holdingBill, setHoldingBill] = useState(false);
     const searchInputRef = useRef<HTMLInputElement>(null);
 
     const pos = usePosCart({ canDiscount, hasRetail });
+
+    const handleHoldAsOpenBill = async () => {
+        if (pos.cart.length === 0) {
+            toast.error('Keranjang masih kosong.');
+
+            return;
+        }
+
+        setHoldingBill(true);
+
+        try {
+            const response = await fetch('/modules/fnb/orders', {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                    Accept: 'application/json',
+                    'X-CSRF-TOKEN': getCsrfToken(),
+                },
+                body: JSON.stringify({
+                    order_type: fnbOrderType,
+                    fnb_table_id:
+                        fnbOrderType === 'dine_in' && fnbTableId !== 'none'
+                            ? Number(fnbTableId)
+                            : null,
+                    customer_id:
+                        pos.customerId === 'walk-in'
+                            ? null
+                            : Number(pos.customerId),
+                    items: pos.cart.map((line) => ({
+                        item_id: line.item.id,
+                        quantity: line.quantity,
+                    })),
+                }),
+            });
+
+            const data = (await response.json()) as { message?: string };
+
+            if (!response.ok) {
+                toast.error(data.message ?? 'Gagal menyimpan Open Bill.');
+
+                return;
+            }
+
+            toast.success(
+                data.message ?? 'Disimpan sebagai Open Bill & dikirim ke dapur.',
+            );
+            pos.clearCart();
+            router.reload({ only: ['fnbTables', 'openBillsCount'] });
+        } catch {
+            toast.error('Gagal menyimpan Open Bill.');
+        } finally {
+            setHoldingBill(false);
+        }
+    };
 
     const filteredItems = useMemo(() => {
         const q = search.trim().toLowerCase();
@@ -156,6 +228,14 @@ export default function PosIndex({
                                     </Link>
                                 </Button>
                             )}
+                            {hasFnb && (
+                                <Button asChild variant="outline" size="sm">
+                                    <Link href="/modules/fnb/tables">
+                                        <Armchair className="mr-1.5 size-4" />
+                                        Open Bill ({openBillsCount})
+                                    </Link>
+                                </Button>
+                            )}
                             <Button asChild variant="outline" size="sm">
                                 <Link href="/pos/history">
                                     <History className="mr-1.5 size-4" />
@@ -165,6 +245,69 @@ export default function PosIndex({
                         </>
                     }
                 />
+
+                {hasFnb && (
+                    <div className="flex flex-wrap items-center gap-2 rounded-xl border bg-muted/30 px-3 py-2">
+                        <span className="text-xs font-semibold text-muted-foreground">
+                            Mode F&amp;B:
+                        </span>
+                        <Select
+                            value={fnbOrderType}
+                            onValueChange={(v) =>
+                                setFnbOrderType(v as FnbOrderType)
+                            }
+                        >
+                            <SelectTrigger className="h-8 w-36 bg-background text-xs">
+                                <SelectValue />
+                            </SelectTrigger>
+                            <SelectContent>
+                                <SelectItem value="dine_in">Dine-in</SelectItem>
+                                <SelectItem value="takeaway">
+                                    Takeaway
+                                </SelectItem>
+                                <SelectItem value="delivery">
+                                    Delivery
+                                </SelectItem>
+                            </SelectContent>
+                        </Select>
+
+                        {fnbOrderType === 'dine_in' && (
+                            <Select
+                                value={fnbTableId}
+                                onValueChange={setFnbTableId}
+                            >
+                                <SelectTrigger className="h-8 w-44 bg-background text-xs">
+                                    <SelectValue placeholder="Pilih Meja" />
+                                </SelectTrigger>
+                                <SelectContent>
+                                    <SelectItem value="none">
+                                        Tanpa Meja
+                                    </SelectItem>
+                                    {fnbTables.map((table) => (
+                                        <SelectItem
+                                            key={table.id}
+                                            value={String(table.id)}
+                                        >
+                                            {table.name} ({table.code})
+                                        </SelectItem>
+                                    ))}
+                                </SelectContent>
+                            </Select>
+                        )}
+
+                        <Button
+                            type="button"
+                            size="sm"
+                            variant="secondary"
+                            className="ml-auto h-8 text-xs"
+                            disabled={holdingBill || pos.cart.length === 0}
+                            onClick={() => void handleHoldAsOpenBill()}
+                        >
+                            <Receipt className="mr-1.5 size-3.5" />
+                            Simpan Open Bill &amp; Kirim Dapur
+                        </Button>
+                    </div>
+                )}
 
                 <div className="grid gap-4 lg:grid-cols-12">
                     <PosCatalogGrid

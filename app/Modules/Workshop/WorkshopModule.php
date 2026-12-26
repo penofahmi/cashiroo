@@ -70,21 +70,18 @@ class WorkshopModule implements CashirooModuleInterface
                 'href' => '/modules/workshop/work-orders',
                 'icon' => 'ClipboardList',
                 'permission' => 'workshop.work_orders.manage',
-                'badge' => 'Fase 4',
             ],
             [
                 'title' => 'Kendaraan & Riwayat',
                 'href' => '/modules/workshop/vehicles',
                 'icon' => 'Car',
                 'permission' => 'workshop.vehicles.manage',
-                'badge' => 'Fase 4',
             ],
             [
                 'title' => 'Komisi Mekanik',
                 'href' => '/modules/workshop/commissions',
                 'icon' => 'BadgePercent',
                 'permission' => 'workshop.mechanics.manage',
-                'badge' => 'Fase 4',
             ],
         ];
     }

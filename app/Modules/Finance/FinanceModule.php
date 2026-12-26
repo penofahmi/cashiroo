@@ -70,14 +70,12 @@ class FinanceModule implements CashirooModuleInterface
                 'href' => '/modules/finance/cashflow',
                 'icon' => 'Wallet',
                 'permission' => 'finance.cashflow.manage',
-                'badge' => 'Rencana',
             ],
             [
                 'title' => 'Laba Rugi',
                 'href' => '/modules/finance/profit-loss',
                 'icon' => 'TrendingUp',
                 'permission' => 'finance.pnl.view',
-                'badge' => 'Rencana',
             ],
         ];
     }

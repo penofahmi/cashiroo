@@ -65,14 +65,12 @@ class StaffModule implements CashirooModuleInterface
                 'href' => '/modules/staff/attendance',
                 'icon' => 'CalendarClock',
                 'permission' => 'staff.attendance.manage',
-                'badge' => 'Rencana',
             ],
             [
                 'title' => 'Gaji & Kasbon Staf',
                 'href' => '/modules/staff/payroll',
                 'icon' => 'Banknote',
                 'permission' => 'staff.payroll.manage',
-                'badge' => 'Rencana',
             ],
         ];
     }

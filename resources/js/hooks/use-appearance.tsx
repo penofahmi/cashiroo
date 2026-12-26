@@ -3,14 +3,49 @@ import { useSyncExternalStore } from 'react';
 export type ResolvedAppearance = 'light' | 'dark';
 export type Appearance = ResolvedAppearance | 'system';
 
+export type ColorTheme =
+    | 'zinc'
+    | 'gold'
+    | 'emerald'
+    | 'ocean'
+    | 'violet'
+    | 'rose';
+
+export interface ColorThemeOption {
+    value: ColorTheme;
+    label: string;
+    swatch: string;
+}
+
+export const COLOR_THEME_OPTIONS: ColorThemeOption[] = [
+    { value: 'gold', label: 'Cashiroo Emas', swatch: '#d99b1c' },
+    { value: 'zinc', label: 'Monokrom', swatch: '#3f3f46' },
+    { value: 'emerald', label: 'Hijau Zamrud', swatch: '#10b981' },
+    { value: 'ocean', label: 'Biru Samudra', swatch: '#2563eb' },
+    { value: 'violet', label: 'Ungu Royal', swatch: '#7c3aed' },
+    { value: 'rose', label: 'Merah Mawar', swatch: '#e11d48' },
+];
+
 export type UseAppearanceReturn = {
     readonly appearance: Appearance;
     readonly resolvedAppearance: ResolvedAppearance;
+    readonly colorTheme: ColorTheme;
     readonly updateAppearance: (mode: Appearance) => void;
+    readonly updateColorTheme: (theme: ColorTheme) => void;
 };
 
 const listeners = new Set<() => void>();
 let currentAppearance: Appearance = 'system';
+let currentColorTheme: ColorTheme = 'zinc';
+
+const VALID_COLOR_THEMES = new Set<ColorTheme>([
+    'zinc',
+    'gold',
+    'emerald',
+    'ocean',
+    'violet',
+    'rose',
+]);
 
 const prefersDark = (): boolean => {
     if (typeof window === 'undefined') {
@@ -37,6 +72,16 @@ const getStoredAppearance = (): Appearance => {
     return (localStorage.getItem('appearance') as Appearance) || 'system';
 };
 
+const getStoredColorTheme = (): ColorTheme => {
+    if (typeof window === 'undefined') {
+        return 'zinc';
+    }
+
+    const saved = localStorage.getItem('cashiroo-color-theme') as ColorTheme;
+
+    return saved && VALID_COLOR_THEMES.has(saved) ? saved : 'zinc';
+};
+
 const isDarkMode = (appearance: Appearance): boolean => {
     return appearance === 'dark' || (appearance === 'system' && prefersDark());
 };
@@ -50,6 +95,18 @@ const applyTheme = (appearance: Appearance): void => {
 
     document.documentElement.classList.toggle('dark', isDark);
     document.documentElement.style.colorScheme = isDark ? 'dark' : 'light';
+};
+
+const applyColorTheme = (theme: ColorTheme): void => {
+    if (typeof document === 'undefined') {
+        return;
+    }
+
+    if (theme === 'zinc') {
+        delete document.documentElement.dataset.theme;
+    } else {
+        document.documentElement.dataset.theme = theme;
+    }
 };
 
 const subscribe = (callback: () => void) => {
@@ -81,9 +138,10 @@ export function initializeTheme(): void {
     }
 
     currentAppearance = getStoredAppearance();
+    currentColorTheme = getStoredColorTheme();
     applyTheme(currentAppearance);
+    applyColorTheme(currentColorTheme);
 
-    // Set up system theme change listener
     mediaQuery()?.addEventListener('change', handleSystemThemeChange);
 }
 
@@ -94,6 +152,12 @@ export function useAppearance(): UseAppearanceReturn {
         () => 'system',
     );
 
+    const colorTheme: ColorTheme = useSyncExternalStore(
+        subscribe,
+        () => currentColorTheme,
+        () => 'zinc',
+    );
+
     const resolvedAppearance: ResolvedAppearance = isDarkMode(appearance)
         ? 'dark'
         : 'light';
@@ -101,15 +165,28 @@ export function useAppearance(): UseAppearanceReturn {
     const updateAppearance = (mode: Appearance): void => {
         currentAppearance = mode;
 
-        // Store in localStorage for client-side persistence...
         localStorage.setItem('appearance', mode);
-
-        // Store in cookie for SSR...
         setCookie('appearance', mode);
 
         applyTheme(mode);
         notify();
     };
 
-    return { appearance, resolvedAppearance, updateAppearance } as const;
+    const updateColorTheme = (theme: ColorTheme): void => {
+        currentColorTheme = theme;
+
+        localStorage.setItem('cashiroo-color-theme', theme);
+        setCookie('cashiroo-color-theme', theme);
+
+        applyColorTheme(theme);
+        notify();
+    };
+
+    return {
+        appearance,
+        resolvedAppearance,
+        colorTheme,
+        updateAppearance,
+        updateColorTheme,
+    } as const;
 }

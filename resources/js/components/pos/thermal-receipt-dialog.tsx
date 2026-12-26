@@ -1,5 +1,6 @@
-import { Printer } from 'lucide-react';
+import { MessageCircle, Printer } from 'lucide-react';
 import { useState } from 'react';
+import { toast } from 'sonner';
 import { Button } from '@/components/ui/button';
 import {
     Dialog,
@@ -9,7 +10,10 @@ import {
     DialogHeader,
     DialogTitle,
 } from '@/components/ui/dialog';
+import { Input } from '@/components/ui/input';
 import { Separator } from '@/components/ui/separator';
+import { useCashiroo } from '@/hooks/use-cashiroo';
+import { getCsrfToken } from '@/lib/csrf';
 import { formatQty, formatRupiah, PAYMENT_METHOD_LABELS } from '@/lib/format';
 import type { OutletReceiptMeta, ReceiptData } from '@/types';
 
@@ -23,6 +27,62 @@ export function ThermalReceiptDialog({
     onClose: () => void;
 }) {
     const [paperSize, setPaperSize] = useState<'58mm' | '80mm'>('58mm');
+    const [waPhone, setWaPhone] = useState('');
+    const [sendingWa, setSendingWa] = useState(false);
+    const { hasModule, hasPermission } = useCashiroo();
+
+    const canSendWhatsApp =
+        hasModule('whatsapp') && hasPermission('whatsapp.receipt.send');
+
+    const handleSendWhatsApp = async () => {
+        if (!receipt) {
+            return;
+        }
+
+        const phone = waPhone.trim();
+
+        if (!phone) {
+            toast.error('Masukkan nomor WhatsApp tujuan terlebih dahulu.');
+
+            return;
+        }
+
+        setSendingWa(true);
+
+        try {
+            const response = await fetch(
+                `/modules/whatsapp/receipts/${receipt.id}/send`,
+                {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                        Accept: 'application/json',
+                        'X-CSRF-TOKEN': getCsrfToken(),
+                    },
+                    body: JSON.stringify({ phone }),
+                },
+            );
+
+            const payload = await response.json();
+
+            if (!response.ok) {
+                toast.error(
+                    payload?.message ?? 'Gagal mengirim struk ke WhatsApp.',
+                );
+
+                return;
+            }
+
+            toast.success(
+                payload?.message ?? 'Struk berhasil dikirim ke WhatsApp.',
+            );
+            setWaPhone('');
+        } catch {
+            toast.error('Terjadi kesalahan jaringan saat mengirim struk WA.');
+        } finally {
+            setSendingWa(false);
+        }
+    };
 
     const handlePrint = () => {
         if (!receipt) {
@@ -270,6 +330,35 @@ export function ThermalReceiptDialog({
                                     'Terima kasih telah berbelanja!'}
                             </p>
                         </div>
+
+                        {canSendWhatsApp && (
+                            <div className="space-y-2 rounded-lg border bg-muted/30 p-3">
+                                <p className="flex items-center gap-1.5 text-xs font-medium">
+                                    <MessageCircle className="size-3.5 text-emerald-600" />
+                                    Kirim Struk Digital via WhatsApp
+                                </p>
+                                <div className="flex gap-2">
+                                    <Input
+                                        value={waPhone}
+                                        onChange={(e) =>
+                                            setWaPhone(e.target.value)
+                                        }
+                                        placeholder="08123456789"
+                                        className="h-8 text-xs"
+                                    />
+                                    <Button
+                                        type="button"
+                                        size="sm"
+                                        variant="secondary"
+                                        disabled={sendingWa}
+                                        onClick={handleSendWhatsApp}
+                                    >
+                                        <MessageCircle className="mr-1.5 size-3.5" />
+                                        {sendingWa ? 'Mengirim...' : 'Kirim WA'}
+                                    </Button>
+                                </div>
+                            </div>
+                        )}
                     </div>
                 )}
 

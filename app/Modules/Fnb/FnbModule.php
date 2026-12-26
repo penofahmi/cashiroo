@@ -70,14 +70,12 @@ class FnbModule implements CashirooModuleInterface
                 'href' => '/modules/fnb/tables',
                 'icon' => 'Armchair',
                 'permission' => 'fnb.tables.manage',
-                'badge' => 'Fase 3',
             ],
             [
                 'title' => 'Antrean Dapur',
                 'href' => '/modules/fnb/kitchen',
                 'icon' => 'ChefHat',
                 'permission' => 'fnb.kitchen.view',
-                'badge' => 'Fase 3',
             ],
         ];
     }

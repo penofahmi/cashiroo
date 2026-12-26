@@ -70,21 +70,18 @@ class AccountingModule implements CashirooModuleInterface
                 'href' => '/modules/accounting/coa',
                 'icon' => 'BookOpen',
                 'permission' => 'accounting.coa.manage',
-                'badge' => 'Rencana',
             ],
             [
                 'title' => 'Jurnal Umum',
                 'href' => '/modules/accounting/journals',
                 'icon' => 'Scale',
                 'permission' => 'accounting.journals.manage',
-                'badge' => 'Rencana',
             ],
             [
                 'title' => 'Buku Besar & Neraca',
                 'href' => '/modules/accounting/ledger',
                 'icon' => 'Landmark',
                 'permission' => 'accounting.statements.view',
-                'badge' => 'Rencana',
             ],
         ];
     }

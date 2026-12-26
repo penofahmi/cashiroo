@@ -37,7 +37,7 @@ class LogWhatsAppDriver implements WhatsAppDriverInterface
             'status' => 'simulated',
             'details' => [
                 'driver' => 'log',
-                'note' => 'Mode simulasi lokal aktif. Ubah ke driver HTTP/Baileys di Fase 5 untuk kirim pesan nyata.',
+                'note' => 'Mode simulasi lokal aktif. Jalankan folder whatsapp-gateway/ dan pilih driver HTTP Gateway untuk kirim WhatsApp nyata.',
             ],
         ];
     }

@@ -11,6 +11,9 @@
 /resources/js/routes
 /resources/js/wayfinder
 /vendor
+/whatsapp-gateway/node_modules
+/whatsapp-gateway/auth_info
+/whatsapp-gateway/.env
 .DS_Store
 .env
 .env.backup
