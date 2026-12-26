@@ -3,6 +3,7 @@
 namespace App\Http\Middleware;
 
 use App\Core\Context\OutletContext;
+use App\Core\Models\OutletNotification;
 use App\Core\Support\ModuleRegistry;
 use Illuminate\Http\Request;
 use Inertia\Middleware;
@@ -46,6 +47,35 @@ class HandleInertiaRequests extends Middleware
         $currentOutlet = $this->outletContext->current();
         $availableOutlets = $this->outletContext->available();
 
+        $notifications = [
+            'unreadCount' => 0,
+            'items' => [],
+        ];
+
+        if ($user) {
+            $notificationsQuery = OutletNotification::query()->visibleFor($user, $currentOutlet);
+
+            $notifications = [
+                'unreadCount' => (clone $notificationsQuery)->whereNull('read_at')->count(),
+                'items' => (clone $notificationsQuery)
+                    ->latest()
+                    ->limit(8)
+                    ->get()
+                    ->map(fn (OutletNotification $item): array => [
+                        'id' => $item->id,
+                        'category' => $item->category,
+                        'level' => $item->level,
+                        'title' => $item->title,
+                        'body' => $item->body,
+                        'action_url' => $item->action_url,
+                        'read_at' => $item->read_at?->toISOString(),
+                        'created_at_human' => $item->created_at?->diffForHumans(),
+                    ])
+                    ->values()
+                    ->all(),
+            ];
+        }
+
         return [
             ...parent::share($request),
             'name' => config('app.name'),
@@ -70,6 +100,7 @@ class HandleInertiaRequests extends Middleware
                 'permissions' => $user ? $user->permissionsForOutlet($currentOutlet) : [],
                 'moduleNavigation' => $this->moduleRegistry->navigationForUser($user, $currentOutlet),
                 'businessTypes' => config('cashiroo.business_types', []),
+                'notifications' => $notifications,
             ],
             'flash' => [
                 'success' => fn () => $request->session()->get('success'),

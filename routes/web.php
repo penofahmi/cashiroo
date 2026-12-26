@@ -1,8 +1,10 @@
 <?php
 
+use App\Core\Http\Controllers\CopilotController;
 use App\Core\Http\Controllers\DashboardController;
 use App\Core\Http\Controllers\ModuleController;
 use App\Core\Http\Controllers\ModulePlaceholderController;
+use App\Core\Http\Controllers\NotificationController;
 use App\Core\Http\Controllers\OutletController;
 use App\Core\Http\Controllers\RoleController;
 use Illuminate\Support\Facades\Route;
@@ -32,6 +34,13 @@ Route::middleware(['auth', 'verified'])->group(function () {
         Route::delete('roles/{role}', [RoleController::class, 'destroy'])->name('roles.destroy');
         Route::post('roles/assign-member', [RoleController::class, 'assignMember'])->name('roles.assign-member');
     });
+
+    Route::post('notifications/read-all', [NotificationController::class, 'markAllAsRead'])
+        ->name('notifications.read-all');
+    Route::post('notifications/{notification}/read', [NotificationController::class, 'markAsRead'])
+        ->name('notifications.read');
+
+    Route::post('copilot/ask', [CopilotController::class, 'ask'])->name('copilot.ask');
 
     foreach (['retail', 'fnb', 'workshop', 'whatsapp'] as $moduleKey) {
         Route::get("modules/{$moduleKey}/{section}", ModulePlaceholderController::class)

@@ -86,12 +86,27 @@ export type OutletMember = {
     role_id: number | null;
 };
 
+export type OutletNotificationItem = {
+    id: number;
+    category: string;
+    level: 'info' | 'success' | 'warning' | string;
+    title: string;
+    body: string;
+    action_url: string | null;
+    read_at: string | null;
+    created_at_human: string | null;
+};
+
 export type CashirooSharedProps = {
     currentOutlet: OutletSummary | null;
     outlets: OutletSummary[];
     permissions: string[];
     moduleNavigation: ModuleNavigationGroup[];
     businessTypes: Record<string, BusinessTypeOption>;
+    notifications: {
+        unreadCount: number;
+        items: OutletNotificationItem[];
+    };
 };
 
 export type FlashProps = {

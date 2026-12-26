@@ -4,6 +4,7 @@ namespace Database\Seeders;
 
 use App\Core\Models\Outlet;
 use App\Core\Models\OutletModule;
+use App\Core\Models\OutletNotification;
 use App\Core\Models\Role;
 use App\Core\Support\ModuleRegistry;
 use App\Models\User;
@@ -119,6 +120,35 @@ class CashirooSetupSeeder extends Seeder
                 'is_default' => true,
             ],
         ]);
+
+        if (OutletNotification::query()->where('outlet_id', $outlet->id)->doesntExist()) {
+            OutletNotification::query()->create([
+                'outlet_id' => $outlet->id,
+                'category' => 'system',
+                'level' => 'success',
+                'title' => 'Selamat datang di Cashiroo',
+                'body' => 'Outlet default Toko Keluarga Utama siap digunakan dengan modul Kelontong & WhatsApp aktif.',
+                'action_url' => '/modules',
+            ]);
+
+            OutletNotification::query()->create([
+                'outlet_id' => $outlet->id,
+                'category' => 'whatsapp',
+                'level' => 'info',
+                'title' => 'WhatsApp Gateway mode simulasi lokal',
+                'body' => 'Driver lokal aktif agar aman dicoba offline di Laragon. Hubungkan gateway Baileys/HTTP di Fase 5.',
+                'action_url' => '/modules/whatsapp/settings',
+            ]);
+
+            OutletNotification::query()->create([
+                'outlet_id' => $outlet->id,
+                'category' => 'system',
+                'level' => 'warning',
+                'title' => 'Siapkan role kasir & anggota keluarga',
+                'body' => 'Atur role Kasir, Gudang, Dapur, atau Mekanik di menu Role & Hak Akses sebelum operasional harian.',
+                'action_url' => '/roles',
+            ]);
+        }
     }
 
     /**

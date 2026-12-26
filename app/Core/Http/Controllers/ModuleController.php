@@ -4,6 +4,7 @@ namespace App\Core\Http\Controllers;
 
 use App\Core\Context\OutletContext;
 use App\Core\Models\OutletModule;
+use App\Core\Models\OutletNotification;
 use App\Core\Support\ModuleRegistry;
 use App\Http\Controllers\Controller;
 use Illuminate\Http\RedirectResponse;
@@ -70,6 +71,15 @@ class ModuleController extends Controller
         ])->save();
 
         $statusLabel = $enable ? 'diaktifkan' : 'dinonaktifkan';
+
+        OutletNotification::query()->create([
+            'outlet_id' => $outlet->id,
+            'category' => 'module',
+            'level' => $enable ? 'success' : 'info',
+            'title' => "Modul {$module->name()} {$statusLabel}",
+            'body' => "Modul {$module->name()} baru saja {$statusLabel} untuk outlet {$outlet->name}. Menu sidebar dan izin role telah disesuaikan.",
+            'action_url' => '/modules',
+        ]);
 
         return back()->with('success', "Modul {$module->name()} berhasil {$statusLabel} untuk {$outlet->name}.");
     }

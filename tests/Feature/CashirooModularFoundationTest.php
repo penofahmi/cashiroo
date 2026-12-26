@@ -4,6 +4,7 @@ namespace Tests\Feature;
 
 use App\Core\Contracts\WhatsAppDriverInterface;
 use App\Core\Models\Outlet;
+use App\Core\Models\OutletNotification;
 use App\Core\Models\Role;
 use App\Core\Support\ModuleRegistry;
 use App\Models\User;
@@ -166,5 +167,42 @@ class CashirooModularFoundationTest extends TestCase
         $this->assertTrue($health['connected']);
         $this->assertTrue($result['ok']);
         $this->assertNotEmpty($result['message_id']);
+    }
+
+    public function test_notifications_can_be_marked_as_read_and_all_read(): void
+    {
+        $this->seed(CashirooSetupSeeder::class);
+        $owner = User::query()->where('email', 'owner@cashiroo.local')->firstOrFail();
+
+        $notification = OutletNotification::query()->whereNull('read_at')->firstOrFail();
+
+        $this->actingAs($owner)
+            ->post("/notifications/{$notification->id}/read")
+            ->assertRedirect();
+
+        $this->assertNotNull($notification->fresh()->read_at);
+
+        $this->actingAs($owner)
+            ->post('/notifications/read-all')
+            ->assertRedirect();
+
+        $this->assertSame(0, OutletNotification::query()->whereNull('read_at')->count());
+    }
+
+    public function test_local_ai_copilot_answers_with_active_outlet_context(): void
+    {
+        $this->seed(CashirooSetupSeeder::class);
+        $owner = User::query()->where('email', 'owner@cashiroo.local')->firstOrFail();
+
+        $response = $this->actingAs($owner)
+            ->postJson('/copilot/ask', [
+                'prompt' => 'Ringkas status outlet saat ini',
+            ]);
+
+        $response->assertOk()
+            ->assertJsonStructure(['reply', 'suggestions', 'context'])
+            ->assertJsonPath('context.outlet_name', 'Toko Keluarga Utama');
+
+        $this->assertStringContainsString('Toko Keluarga Utama', (string) $response->json('reply'));
     }
 }

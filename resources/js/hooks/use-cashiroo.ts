@@ -33,6 +33,10 @@ export function useCashiroo() {
         permissions: cashiroo?.permissions ?? [],
         moduleNavigation: cashiroo?.moduleNavigation ?? [],
         businessTypes: cashiroo?.businessTypes ?? {},
+        notifications: cashiroo?.notifications ?? {
+            unreadCount: 0,
+            items: [],
+        },
         hasPermission,
         hasModule,
     };

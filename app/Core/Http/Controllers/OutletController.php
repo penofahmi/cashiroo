@@ -5,6 +5,7 @@ namespace App\Core\Http\Controllers;
 use App\Core\Context\OutletContext;
 use App\Core\Models\Outlet;
 use App\Core\Models\OutletModule;
+use App\Core\Models\OutletNotification;
 use App\Core\Models\Role;
 use App\Core\Support\ModuleRegistry;
 use App\Http\Controllers\Controller;
@@ -134,6 +135,15 @@ class OutletController extends Controller
 
                 $user->forceFill(['current_outlet_id' => $outlet->id])->save();
             }
+
+            OutletNotification::query()->create([
+                'outlet_id' => $outlet->id,
+                'category' => 'system',
+                'level' => 'success',
+                'title' => "Outlet {$outlet->name} siap digunakan",
+                'body' => 'Outlet baru berhasil dibuat bersama konfigurasi modul awal. Kamu dapat mengatur modul atau menambahkan anggota outlet kapan saja.',
+                'action_url' => '/modules',
+            ]);
         });
 
         return back()->with('success', 'Outlet baru berhasil dibuat dan diaktifkan.');
