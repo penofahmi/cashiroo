@@ -18,7 +18,7 @@ import {
     Users,
 } from 'lucide-react';
 import { useState } from 'react';
-import { openCashirooCopilot } from '@/components/header-ai-copilot';
+import { useAiCopilot } from '@/components/copilot/ai-copilot-context';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import {
@@ -112,6 +112,7 @@ export default function Dashboard({
     recentNotifications,
 }: DashboardProps) {
     const { currentOutlet, businessTypes, hasPermission } = useCashiroo();
+    const { setOpen: setCopilotOpen } = useAiCopilot();
     const [togglingKey, setTogglingKey] = useState<string | null>(null);
 
     const canManageModules = hasPermission('core.modules.manage');
@@ -177,7 +178,7 @@ export default function Dashboard({
                             <Button
                                 variant="secondary"
                                 size="sm"
-                                onClick={openCashirooCopilot}
+                                onClick={() => setCopilotOpen(true)}
                             >
                                 <Sparkles className="mr-2 size-4 text-primary" />
                                 Tanya AI Copilot

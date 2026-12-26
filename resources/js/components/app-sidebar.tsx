@@ -1,6 +1,7 @@
 import { Link } from '@inertiajs/react';
 import { Blocks, LayoutGrid, ShieldCheck, Store } from 'lucide-react';
 import { NavMain } from '@/components/nav-main';
+import { NavUser } from '@/components/nav-user';
 import { OutletSwitcher } from '@/components/outlet-switcher';
 import { Badge } from '@/components/ui/badge';
 import {
@@ -104,15 +105,8 @@ export function AppSidebar() {
                 ))}
             </SidebarContent>
 
-            <SidebarFooter className="border-t border-sidebar-border/50 p-3 group-data-[collapsible=icon]:hidden">
-                <div className="flex items-center justify-between text-xs text-muted-foreground">
-                    <span className="font-medium text-foreground/80">
-                        Cashiroo Local
-                    </span>
-                    <Badge variant="outline" className="text-[10px]">
-                        Fase 0
-                    </Badge>
-                </div>
+            <SidebarFooter>
+                <NavUser />
             </SidebarFooter>
         </Sidebar>
     );

@@ -1,5 +1,5 @@
 import { Breadcrumbs } from '@/components/breadcrumbs';
-import { HeaderAiCopilot } from '@/components/header-ai-copilot';
+import { AiCopilotTrigger } from '@/components/copilot/ai-copilot-panel';
 import { HeaderNotifications } from '@/components/header-notifications';
 import { HeaderThemeToggle } from '@/components/header-theme-toggle';
 import { HeaderUserMenu } from '@/components/header-user-menu';
@@ -20,7 +20,7 @@ export function AppSidebarHeader({
             </div>
 
             <div className="flex shrink-0 items-center gap-1 sm:gap-1.5">
-                <HeaderAiCopilot />
+                <AiCopilotTrigger />
                 <HeaderNotifications />
                 <HeaderThemeToggle />
                 <Separator
