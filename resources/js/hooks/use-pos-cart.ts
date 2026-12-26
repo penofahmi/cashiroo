@@ -2,14 +2,48 @@ import { router } from '@inertiajs/react';
 import { useMemo, useState } from 'react';
 import { toast } from 'sonner';
 import { getCsrfToken } from '@/lib/csrf';
-import type {
-    CartLine,
-    PaymentDraft,
-    PosItem,
-    ReceiptData,
-} from '@/types';
+import type { CartLine, PaymentDraft, PosItem, ReceiptData } from '@/types';
 
-export function usePosCart({ canDiscount }: { canDiscount: boolean }) {
+export function resolveCartLinePricing(line: CartLine, hasRetail: boolean) {
+    let unitName = line.item.unit;
+    let unitPrice = line.item.sell_price;
+    let wholesaleLabel: string | null = null;
+
+    if (hasRetail && line.item_unit_id) {
+        const selected = line.item.units?.find(
+            (u) => u.id === line.item_unit_id,
+        );
+
+        if (selected) {
+            unitName = selected.unit_name;
+            unitPrice = selected.sell_price;
+        }
+    } else if (hasRetail && line.item.wholesale_tiers?.length) {
+        const matched = [...line.item.wholesale_tiers]
+            .filter((tier) => line.quantity >= tier.min_qty)
+            .sort((a, b) => b.min_qty - a.min_qty)[0];
+
+        if (matched) {
+            unitPrice = matched.unit_price;
+            wholesaleLabel = matched.label ?? `Grosir >= ${matched.min_qty}`;
+        }
+    }
+
+    const lineSubtotal = Math.max(
+        0,
+        unitPrice * line.quantity - line.discount_amount,
+    );
+
+    return { unitName, unitPrice, wholesaleLabel, lineSubtotal };
+}
+
+export function usePosCart({
+    canDiscount,
+    hasRetail,
+}: {
+    canDiscount: boolean;
+    hasRetail: boolean;
+}) {
     const [cart, setCart] = useState<CartLine[]>([]);
     const [customerId, setCustomerId] = useState<string>('walk-in');
     const [orderDiscount, setOrderDiscount] = useState<string>('0');
@@ -19,27 +53,47 @@ export function usePosCart({ canDiscount }: { canDiscount: boolean }) {
     ]);
     const [submitting, setSubmitting] = useState(false);
 
-    const addToCart = (item: PosItem) => {
+    const addToCart = (item: PosItem, itemUnitId: number | null = null) => {
         setCart((prev) => {
-            const existing = prev.find((line) => line.item.id === item.id);
+            const existing = prev.find(
+                (line) =>
+                    line.item.id === item.id &&
+                    (line.item_unit_id ?? null) === itemUnitId,
+            );
 
             if (existing) {
                 return prev.map((line) =>
-                    line.item.id === item.id
+                    line.item.id === item.id &&
+                    (line.item_unit_id ?? null) === itemUnitId
                         ? { ...line, quantity: line.quantity + 1 }
                         : line,
                 );
             }
 
-            return [...prev, { item, quantity: 1, discount_amount: 0 }];
+            return [
+                ...prev,
+                {
+                    item,
+                    item_unit_id: itemUnitId,
+                    quantity: 1,
+                    discount_amount: 0,
+                },
+            ];
         });
     };
 
-    const updateQty = (itemId: number, delta: number) => {
+    const updateQty = (
+        itemId: number,
+        itemUnitId: number | null | undefined,
+        delta: number,
+    ) => {
+        const targetUnit = itemUnitId ?? null;
+
         setCart((prev) =>
             prev
                 .map((line) =>
-                    line.item.id === itemId
+                    line.item.id === itemId &&
+                    (line.item_unit_id ?? null) === targetUnit
                         ? {
                               ...line,
                               quantity: Math.max(0, line.quantity + delta),
@@ -50,8 +104,38 @@ export function usePosCart({ canDiscount }: { canDiscount: boolean }) {
         );
     };
 
-    const removeLine = (itemId: number) => {
-        setCart((prev) => prev.filter((line) => line.item.id !== itemId));
+    const changeLineUnit = (
+        itemId: number,
+        currentUnitId: number | null | undefined,
+        nextUnitId: number | null,
+    ) => {
+        const currentUnit = currentUnitId ?? null;
+
+        setCart((prev) =>
+            prev.map((line) =>
+                line.item.id === itemId &&
+                (line.item_unit_id ?? null) === currentUnit
+                    ? { ...line, item_unit_id: nextUnitId }
+                    : line,
+            ),
+        );
+    };
+
+    const removeLine = (
+        itemId: number,
+        itemUnitId: number | null | undefined,
+    ) => {
+        const targetUnit = itemUnitId ?? null;
+
+        setCart((prev) =>
+            prev.filter(
+                (line) =>
+                    !(
+                        line.item.id === itemId &&
+                        (line.item_unit_id ?? null) === targetUnit
+                    ),
+            ),
+        );
     };
 
     const clearCart = () => setCart([]);
@@ -60,15 +144,10 @@ export function usePosCart({ canDiscount }: { canDiscount: boolean }) {
         () =>
             cart.reduce(
                 (sum, line) =>
-                    sum +
-                    Math.max(
-                        0,
-                        line.item.sell_price * line.quantity -
-                            line.discount_amount,
-                    ),
+                    sum + resolveCartLinePricing(line, hasRetail).lineSubtotal,
                 0,
             ),
-        [cart],
+        [cart, hasRetail],
     );
 
     const parsedDiscount = canDiscount
@@ -120,6 +199,18 @@ export function usePosCart({ canDiscount }: { canDiscount: boolean }) {
             return;
         }
 
+        const hasKasbonPayment = payments.some(
+            (p) => p.method === 'kasbon' && (Number(p.amount) || 0) > 0,
+        );
+
+        if (hasKasbonPayment && customerId === 'walk-in') {
+            toast.error(
+                'Pilih pelanggan terlebih dahulu di keranjang untuk pembayaran Kasbon.',
+            );
+
+            return;
+        }
+
         setSubmitting(true);
 
         try {
@@ -137,6 +228,7 @@ export function usePosCart({ canDiscount }: { canDiscount: boolean }) {
                     notes: notes.trim() || null,
                     items: cart.map((line) => ({
                         item_id: line.item.id,
+                        item_unit_id: line.item_unit_id ?? null,
                         quantity: line.quantity,
                         discount_amount: line.discount_amount,
                     })),
@@ -194,6 +286,7 @@ export function usePosCart({ canDiscount }: { canDiscount: boolean }) {
         remainingAmount,
         addToCart,
         updateQty,
+        changeLineUnit,
         removeLine,
         clearCart,
         initializePayments,

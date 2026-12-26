@@ -35,6 +35,8 @@ type PosCheckoutDialogProps = {
     notes: string;
     onNotesChange: (value: string) => void;
     submitting: boolean;
+    hasRetail: boolean;
+    hasCustomerSelected: boolean;
     onConfirm: () => void;
 };
 
@@ -53,6 +55,8 @@ export function PosCheckoutDialog({
     notes,
     onNotesChange,
     submitting,
+    hasRetail,
+    hasCustomerSelected,
     onConfirm,
 }: PosCheckoutDialogProps) {
     const quickCashOptions = [
@@ -129,6 +133,11 @@ export function PosCheckoutDialog({
                                             <SelectItem value="transfer">
                                                 Transfer Bank
                                             </SelectItem>
+                                            {hasRetail && (
+                                                <SelectItem value="kasbon">
+                                                    Kasbon / Piutang
+                                                </SelectItem>
+                                            )}
                                             <SelectItem value="other">
                                                 Lainnya
                                             </SelectItem>
@@ -186,6 +195,15 @@ export function PosCheckoutDialog({
                             </div>
                         ))}
                     </div>
+
+                    {hasRetail &&
+                        payments.some((p) => p.method === 'kasbon') &&
+                        !hasCustomerSelected && (
+                            <p className="rounded-md border border-amber-500/40 bg-amber-500/10 px-3 py-2 text-xs text-amber-700 dark:text-amber-300">
+                                Pembayaran Kasbon wajib memilih nama pelanggan
+                                terlebih dahulu di panel Keranjang.
+                            </p>
+                        )}
 
                     <Button
                         type="button"

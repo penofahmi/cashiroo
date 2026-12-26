@@ -2,9 +2,12 @@
 
 namespace App\Core\Models;
 
+use App\Modules\Retail\Models\ItemUnit;
+use App\Modules\Retail\Models\ItemWholesaleTier;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\SoftDeletes;
 
 #[Fillable([
@@ -50,6 +53,18 @@ class Item extends Model
     public function category(): BelongsTo
     {
         return $this->belongsTo(Category::class);
+    }
+
+    /** @return HasMany<ItemUnit, $this> */
+    public function units(): HasMany
+    {
+        return $this->hasMany(ItemUnit::class)->orderBy('conversion_qty');
+    }
+
+    /** @return HasMany<ItemWholesaleTier, $this> */
+    public function wholesaleTiers(): HasMany
+    {
+        return $this->hasMany(ItemWholesaleTier::class)->orderBy('min_qty');
     }
 
     public function isLowStock(): bool

@@ -35,8 +35,9 @@ export default function PosIndex({
     activeShift,
     outletReceipt,
 }: PosIndexProps) {
-    const { hasPermission } = useCashiroo();
+    const { hasPermission, hasModule } = useCashiroo();
     const canDiscount = hasPermission('core.pos.discount');
+    const hasRetail = hasModule('retail');
 
     const [search, setSearch] = useState('');
     const [selectedCategory, setSelectedCategory] = useState<string>('all');
@@ -44,7 +45,7 @@ export default function PosIndex({
     const [receipt, setReceipt] = useState<ReceiptData | null>(null);
     const searchInputRef = useRef<HTMLInputElement>(null);
 
-    const pos = usePosCart({ canDiscount });
+    const pos = usePosCart({ canDiscount, hasRetail });
 
     const filteredItems = useMemo(() => {
         const q = search.trim().toLowerCase();
@@ -64,7 +65,10 @@ export default function PosIndex({
             return (
                 item.name.toLowerCase().includes(q) ||
                 (item.sku?.toLowerCase().includes(q) ?? false) ||
-                (item.barcode?.toLowerCase().includes(q) ?? false)
+                (item.barcode?.toLowerCase().includes(q) ?? false) ||
+                (item.units?.some((u) =>
+                    u.barcode?.toLowerCase().includes(q),
+                ) ?? false)
             );
         });
     }, [items, search, selectedCategory]);
@@ -78,6 +82,25 @@ export default function PosIndex({
 
         if (!q) {
             return;
+        }
+
+        if (hasRetail) {
+            for (const item of items) {
+                const matchedUnit = item.units?.find(
+                    (u) => u.barcode?.toLowerCase() === q,
+                );
+
+                if (matchedUnit) {
+                    e.preventDefault();
+                    pos.addToCart(item, matchedUnit.id);
+                    setSearch('');
+                    toast.success(
+                        `${item.name} (${matchedUnit.unit_name}) ditambahkan ke keranjang.`,
+                    );
+
+                    return;
+                }
+            }
         }
 
         const exact = items.find(
@@ -163,12 +186,14 @@ export default function PosIndex({
                         customerId={pos.customerId}
                         onCustomerChange={pos.setCustomerId}
                         canDiscount={canDiscount}
+                        hasRetail={hasRetail}
                         orderDiscount={pos.orderDiscount}
                         onOrderDiscountChange={pos.setOrderDiscount}
                         subtotal={pos.subtotal}
                         parsedDiscount={pos.parsedDiscount}
                         totalAmount={pos.totalAmount}
                         onUpdateQty={pos.updateQty}
+                        onChangeLineUnit={pos.changeLineUnit}
                         onRemoveLine={pos.removeLine}
                         onClearCart={pos.clearCart}
                         onCheckoutClick={handleOpenCheckout}
@@ -190,6 +215,8 @@ export default function PosIndex({
                     notes={pos.notes}
                     onNotesChange={pos.setNotes}
                     submitting={pos.submitting}
+                    hasRetail={hasRetail}
+                    hasCustomerSelected={pos.customerId !== 'walk-in'}
                     onConfirm={() =>
                         void pos.submitCheckout((savedReceipt) => {
                             setCheckoutOpen(false);

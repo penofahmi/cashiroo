@@ -12,6 +12,8 @@ use App\Core\Models\Role;
 use App\Core\Models\Supplier;
 use App\Core\Support\ModuleRegistry;
 use App\Models\User;
+use App\Modules\Retail\Models\ItemUnit;
+use App\Modules\Retail\Models\ItemWholesaleTier;
 use Illuminate\Database\Seeder;
 
 class CashirooSetupSeeder extends Seeder
@@ -206,7 +208,7 @@ class CashirooSetupSeeder extends Seeder
                 'track_stock' => true,
             ]);
 
-            Item::query()->create([
+            $airMineral = Item::query()->create([
                 'outlet_id' => $outlet->id,
                 'category_id' => $catMinuman->id,
                 'sku' => 'MNM-001',
@@ -219,6 +221,25 @@ class CashirooSetupSeeder extends Seeder
                 'stock_qty' => 48,
                 'min_stock' => 12,
                 'track_stock' => true,
+            ]);
+
+            ItemUnit::query()->create([
+                'outlet_id' => $outlet->id,
+                'item_id' => $airMineral->id,
+                'unit_name' => 'dus',
+                'conversion_qty' => 24,
+                'sell_price' => 78000,
+                'barcode' => '899100200024',
+                'is_active' => true,
+            ]);
+
+            ItemWholesaleTier::query()->create([
+                'outlet_id' => $outlet->id,
+                'item_id' => $airMineral->id,
+                'min_qty' => 6,
+                'unit_price' => 3500,
+                'label' => 'Grosir 6+ botol',
+                'is_active' => true,
             ]);
 
             Item::query()->create([

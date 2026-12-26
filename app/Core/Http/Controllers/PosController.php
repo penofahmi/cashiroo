@@ -11,6 +11,9 @@ use App\Core\Models\OutletNotification;
 use App\Core\Models\Transaction;
 use App\Core\Support\AuditLogger;
 use App\Http\Controllers\Controller;
+use App\Modules\Retail\Models\CustomerCredit;
+use App\Modules\Retail\Models\ItemUnit;
+use App\Modules\Retail\Models\ItemWholesaleTier;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -25,6 +28,7 @@ class PosController extends Controller
     public function index(OutletContext $outletContext): Response
     {
         $outlet = $outletContext->current();
+        $hasRetail = $outlet?->hasModule('retail') ?? false;
 
         $categories = $outlet
             ? Category::query()
@@ -34,29 +38,48 @@ class PosController extends Controller
                 ->get(['id', 'name', 'type'])
             : collect();
 
-        $items = $outlet
+        $itemsQuery = $outlet
             ? Item::query()
                 ->where('outlet_id', $outlet->id)
                 ->where('is_active', true)
-                ->with('category')
+                ->with($hasRetail ? ['category', 'units', 'wholesaleTiers'] : ['category'])
                 ->orderBy('name')
                 ->get()
-                ->map(fn (Item $item): array => [
-                    'id' => $item->id,
-                    'category_id' => $item->category_id,
-                    'category_name' => $item->category?->name,
-                    'sku' => $item->sku,
-                    'barcode' => $item->barcode,
-                    'name' => $item->name,
-                    'item_type' => $item->item_type,
-                    'unit' => $item->unit,
-                    'sell_price' => $item->sell_price,
-                    'stock_qty' => $item->stock_qty,
-                    'track_stock' => $item->track_stock,
-                    'is_low_stock' => $item->isLowStock(),
-                ])
-                ->values()
             : collect();
+
+        $items = $itemsQuery
+            ->map(fn (Item $item): array => [
+                'id' => $item->id,
+                'category_id' => $item->category_id,
+                'category_name' => $item->category?->name,
+                'sku' => $item->sku,
+                'barcode' => $item->barcode,
+                'name' => $item->name,
+                'item_type' => $item->item_type,
+                'unit' => $item->unit,
+                'sell_price' => $item->sell_price,
+                'stock_qty' => $item->stock_qty,
+                'track_stock' => $item->track_stock,
+                'is_low_stock' => $item->isLowStock(),
+                'units' => $hasRetail
+                    ? $item->units->where('is_active', true)->map(fn (ItemUnit $u): array => [
+                        'id' => $u->id,
+                        'unit_name' => $u->unit_name,
+                        'conversion_qty' => $u->conversion_qty,
+                        'sell_price' => $u->sell_price,
+                        'barcode' => $u->barcode,
+                    ])->values()->all()
+                    : [],
+                'wholesale_tiers' => $hasRetail
+                    ? $item->wholesaleTiers->where('is_active', true)->map(fn (ItemWholesaleTier $t): array => [
+                        'id' => $t->id,
+                        'min_qty' => $t->min_qty,
+                        'unit_price' => $t->unit_price,
+                        'label' => $t->label,
+                    ])->values()->all()
+                    : [],
+            ])
+            ->values();
 
         $customers = $outlet
             ? Customer::query()
@@ -102,16 +125,21 @@ class PosController extends Controller
             return response()->json(['message' => 'Pilih outlet terlebih dahulu.'], 422);
         }
 
+        $hasRetail = $outlet->hasModule('retail');
+        $allowedMethods = $hasRetail ? ['cash', 'qris', 'transfer', 'kasbon', 'other'] : ['cash', 'qris', 'transfer', 'other'];
+
         $validated = $request->validate([
             'customer_id' => ['nullable', 'integer', Rule::exists('customers', 'id')->where('outlet_id', $outlet->id)],
             'discount_amount' => ['nullable', 'numeric', 'min:0'],
             'notes' => ['nullable', 'string', 'max:500'],
+            'kasbon_due_date' => ['nullable', 'date'],
             'items' => ['required', 'array', 'min:1'],
             'items.*.item_id' => ['required', 'integer', Rule::exists('items', 'id')->where('outlet_id', $outlet->id)],
+            'items.*.item_unit_id' => ['nullable', 'integer'],
             'items.*.quantity' => ['required', 'numeric', 'gt:0'],
             'items.*.discount_amount' => ['nullable', 'numeric', 'min:0'],
             'payments' => ['required', 'array', 'min:1'],
-            'payments.*.method' => ['required', Rule::in(['cash', 'qris', 'transfer', 'other'])],
+            'payments.*.method' => ['required', Rule::in($allowedMethods)],
             'payments.*.amount' => ['required', 'numeric', 'gt:0'],
             'payments.*.reference' => ['nullable', 'string', 'max:100'],
         ]);
@@ -122,18 +150,29 @@ class PosController extends Controller
             return response()->json(['message' => 'Anda tidak memiliki izin memberikan diskon manual.'], 403);
         }
 
+        $kasbonAmount = round((float) collect($validated['payments'])->where('method', 'kasbon')->sum('amount'), 2);
+
+        if ($kasbonAmount > 0 && empty($validated['customer_id'])) {
+            return response()->json(['message' => 'Pilih pelanggan terlebih dahulu untuk pembayaran Kasbon / Piutang.'], 422);
+        }
+
         $activeShift = CashShift::query()
             ->where('outlet_id', $outlet->id)
             ->where('status', 'open')
             ->latest('opened_at')
             ->first();
 
-        $transaction = DB::transaction(function () use ($validated, $outlet, $request, $activeShift, $orderDiscount): Transaction {
+        $transaction = DB::transaction(function () use ($validated, $outlet, $request, $activeShift, $orderDiscount, $hasRetail, $kasbonAmount): Transaction {
             $subtotal = 0.0;
             $preparedLines = [];
 
             foreach ($validated['items'] as $line) {
-                $item = Item::query()->where('outlet_id', $outlet->id)->lockForUpdate()->findOrFail($line['item_id']);
+                $item = Item::query()
+                    ->where('outlet_id', $outlet->id)
+                    ->with($hasRetail ? ['units', 'wholesaleTiers'] : [])
+                    ->lockForUpdate()
+                    ->findOrFail($line['item_id']);
+
                 $qty = (float) $line['quantity'];
                 $lineDiscount = (float) ($line['discount_amount'] ?? 0);
 
@@ -141,11 +180,41 @@ class PosController extends Controller
                     abort(403, 'Anda tidak memiliki izin memberikan diskon manual.');
                 }
 
-                $lineSubtotal = max(0, round(($item->sell_price * $qty) - $lineDiscount, 2));
+                $unitName = $item->unit;
+                $unitPrice = $item->sell_price;
+                $conversionQty = 1.0;
+                $appliedWholesaleLabel = null;
+
+                if ($hasRetail && ! empty($line['item_unit_id'])) {
+                    $selectedUnit = $item->units->firstWhere('id', (int) $line['item_unit_id']);
+
+                    if ($selectedUnit && $selectedUnit->is_active) {
+                        $unitName = $selectedUnit->unit_name;
+                        $unitPrice = $selectedUnit->sell_price;
+                        $conversionQty = $selectedUnit->conversion_qty;
+                    }
+                } elseif ($hasRetail) {
+                    $matchedTier = $item->wholesaleTiers
+                        ->where('is_active', true)
+                        ->filter(fn (ItemWholesaleTier $tier): bool => $qty >= $tier->min_qty)
+                        ->sortByDesc('min_qty')
+                        ->first();
+
+                    if ($matchedTier) {
+                        $unitPrice = $matchedTier->unit_price;
+                        $appliedWholesaleLabel = $matchedTier->label;
+                    }
+                }
+
+                $lineSubtotal = max(0, round(($unitPrice * $qty) - $lineDiscount, 2));
                 $subtotal += $lineSubtotal;
 
                 $preparedLines[] = [
                     'item' => $item,
+                    'unit_name' => $unitName,
+                    'unit_price' => $unitPrice,
+                    'conversion_qty' => $conversionQty,
+                    'wholesale_label' => $appliedWholesaleLabel,
                     'quantity' => $qty,
                     'discount_amount' => $lineDiscount,
                     'subtotal' => $lineSubtotal,
@@ -181,23 +250,28 @@ class PosController extends Controller
             foreach ($preparedLines as $line) {
                 /** @var Item $item */
                 $item = $line['item'];
+                $stockDeduct = round($line['quantity'] * $line['conversion_qty'], 3);
 
                 $transaction->items()->create([
                     'item_id' => $item->id,
                     'item_name' => $item->name,
                     'item_type' => $item->item_type,
-                    'unit' => $item->unit,
+                    'unit' => $line['unit_name'],
                     'quantity' => $line['quantity'],
-                    'unit_cost' => $item->cost_price,
-                    'unit_price' => $item->sell_price,
+                    'unit_cost' => round($item->cost_price * $line['conversion_qty'], 2),
+                    'unit_price' => $line['unit_price'],
                     'discount_amount' => $line['discount_amount'],
                     'subtotal' => $line['subtotal'],
+                    'meta' => [
+                        'conversion_qty' => $line['conversion_qty'],
+                        'wholesale_label' => $line['wholesale_label'],
+                    ],
                 ]);
 
                 if ($item->track_stock && $item->item_type === 'product') {
                     $wasLow = $item->isLowStock();
                     $item->forceFill([
-                        'stock_qty' => round($item->stock_qty - $line['quantity'], 3),
+                        'stock_qty' => round($item->stock_qty - $stockDeduct, 3),
                     ])->save();
 
                     if (! $wasLow && $item->isLowStock()) {
@@ -219,6 +293,22 @@ class PosController extends Controller
                     'amount' => round((float) $payment['amount'], 2),
                     'reference' => $payment['reference'] ?? null,
                     'paid_at' => now(),
+                ]);
+            }
+
+            if ($hasRetail && $kasbonAmount > 0 && ! empty($validated['customer_id'])) {
+                CustomerCredit::query()->create([
+                    'outlet_id' => $outlet->id,
+                    'customer_id' => $validated['customer_id'],
+                    'transaction_id' => $transaction->id,
+                    'user_id' => $request->user()->id,
+                    'reference_no' => 'KSB-'.now()->format('Ymd').'-'.strtoupper(Str::random(4)),
+                    'total_amount' => $kasbonAmount,
+                    'paid_amount' => 0,
+                    'remaining_amount' => $kasbonAmount,
+                    'due_date' => $validated['kasbon_due_date'] ?? now()->addDays(14)->toDateString(),
+                    'status' => 'unpaid',
+                    'notes' => "Kasbon dari nota {$transaction->invoice_number}",
                 ]);
             }
 
@@ -294,11 +384,19 @@ class PosController extends Controller
                 $item = Item::query()->find($line->item_id);
 
                 if ($item && $item->track_stock && $item->item_type === 'product') {
+                    $conversion = (float) ($line->meta['conversion_qty'] ?? 1);
+                    $restoreQty = round($line->quantity * $conversion, 3);
+
                     $item->forceFill([
-                        'stock_qty' => round($item->stock_qty + $line->quantity, 3),
+                        'stock_qty' => round($item->stock_qty + $restoreQty, 3),
                     ])->save();
                 }
             }
+
+            CustomerCredit::query()
+                ->where('transaction_id', $transaction->id)
+                ->where('paid_amount', 0)
+                ->delete();
 
             $transaction->update([
                 'status' => 'voided',

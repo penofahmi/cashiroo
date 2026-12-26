@@ -24,5 +24,6 @@ export const PAYMENT_METHOD_LABELS: Record<string, string> = {
     cash: 'Tunai',
     qris: 'QRIS',
     transfer: 'Transfer',
+    kasbon: 'Kasbon / Piutang',
     other: 'Lainnya',
 };

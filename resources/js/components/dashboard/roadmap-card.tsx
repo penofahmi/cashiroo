@@ -25,7 +25,7 @@ const roadmapPhases = [
     {
         phase: 'Fase 2',
         label: 'Modul Kelontong (Multi-Satuan, Grosir, Kasbon)',
-        done: false,
+        done: true,
     },
     {
         phase: 'Fase 3',

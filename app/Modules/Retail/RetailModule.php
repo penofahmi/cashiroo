@@ -66,18 +66,22 @@ class RetailModule implements CashirooModuleInterface
     {
         return [
             [
+                'title' => 'Multi-Satuan & Grosir',
+                'href' => '/modules/retail/pricing',
+                'icon' => 'ShoppingBasket',
+                'permission' => 'retail.multi_unit.manage',
+            ],
+            [
                 'title' => 'Buku Kasbon',
                 'href' => '/modules/retail/kasbon',
                 'icon' => 'BookText',
                 'permission' => 'retail.kasbon.manage',
-                'badge' => 'Fase 2',
             ],
             [
                 'title' => 'Stok Opname',
                 'href' => '/modules/retail/stock-opname',
                 'icon' => 'ClipboardCheck',
                 'permission' => 'retail.stock_opname.manage',
-                'badge' => 'Fase 2',
             ],
         ];
     }

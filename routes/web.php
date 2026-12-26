@@ -15,6 +15,9 @@ use App\Core\Http\Controllers\PurchaseController;
 use App\Core\Http\Controllers\ReportController;
 use App\Core\Http\Controllers\RoleController;
 use App\Core\Http\Controllers\ShiftController;
+use App\Modules\Retail\Http\Controllers\KasbonController;
+use App\Modules\Retail\Http\Controllers\RetailPricingController;
+use App\Modules\Retail\Http\Controllers\StockOpnameController;
 use Illuminate\Support\Facades\Route;
 
 Route::inertia('/', 'welcome')->name('home');
@@ -108,8 +111,30 @@ Route::middleware(['auth', 'verified'])->group(function () {
         ->middleware(['module:audit_log', 'outlet.permission:audit_log.view'])
         ->name('modules.audit-log.index');
 
-    // Modular Workspace Placeholders (Fase 2+)
-    foreach (['retail', 'fnb', 'workshop', 'finance', 'accounting', 'promo', 'staff', 'whatsapp'] as $moduleKey) {
+    // Fase 2 — Live Retail / Kelontong Module
+    Route::prefix('modules/retail')->middleware('module:retail')->group(function () {
+        Route::middleware('outlet.permission:retail.multi_unit.manage')->group(function () {
+            Route::get('pricing', [RetailPricingController::class, 'index'])->name('modules.retail.pricing');
+            Route::post('units', [RetailPricingController::class, 'storeUnit'])->name('modules.retail.units.store');
+            Route::delete('units/{unit}', [RetailPricingController::class, 'destroyUnit'])->name('modules.retail.units.destroy');
+            Route::post('tiers', [RetailPricingController::class, 'storeTier'])->name('modules.retail.tiers.store');
+            Route::delete('tiers/{tier}', [RetailPricingController::class, 'destroyTier'])->name('modules.retail.tiers.destroy');
+        });
+
+        Route::middleware('outlet.permission:retail.kasbon.manage')->group(function () {
+            Route::get('kasbon', [KasbonController::class, 'index'])->name('modules.retail.kasbon');
+            Route::post('kasbon', [KasbonController::class, 'store'])->name('modules.retail.kasbon.store');
+            Route::post('kasbon/{credit}/pay', [KasbonController::class, 'pay'])->name('modules.retail.kasbon.pay');
+        });
+
+        Route::middleware('outlet.permission:retail.stock_opname.manage')->group(function () {
+            Route::get('stock-opname', [StockOpnameController::class, 'index'])->name('modules.retail.stock-opname');
+            Route::post('stock-opname', [StockOpnameController::class, 'store'])->name('modules.retail.stock-opname.store');
+        });
+    });
+
+    // Modular Workspace Placeholders (Fase 3+)
+    foreach (['fnb', 'workshop', 'finance', 'accounting', 'promo', 'staff', 'whatsapp'] as $moduleKey) {
         Route::get("modules/{$moduleKey}/{section}", ModulePlaceholderController::class)
             ->defaults('moduleKey', $moduleKey)
             ->middleware("module:{$moduleKey}")

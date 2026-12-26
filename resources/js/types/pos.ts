@@ -1,3 +1,5 @@
+import type { ItemUnitOption, WholesaleTierOption } from './retail';
+
 export type CategoryOption = {
     id: number;
     name: string;
@@ -22,6 +24,8 @@ export type PosItem = {
     stock_qty: number;
     track_stock: boolean;
     is_low_stock: boolean;
+    units?: ItemUnitOption[];
+    wholesale_tiers?: WholesaleTierOption[];
 };
 
 export type CatalogItem = PosItem & {
@@ -32,11 +36,12 @@ export type CatalogItem = PosItem & {
 
 export type CartLine = {
     item: PosItem;
+    item_unit_id?: number | null;
     quantity: number;
     discount_amount: number;
 };
 
-export type PaymentMethod = 'cash' | 'qris' | 'transfer' | 'other';
+export type PaymentMethod = 'cash' | 'qris' | 'transfer' | 'kasbon' | 'other';
 
 export type PaymentDraft = {
     method: PaymentMethod;
