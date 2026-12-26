@@ -21,6 +21,7 @@ import { AiMarkdownContent } from '@/components/copilot/ai-markdown-content';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { useCashiroo } from '@/hooks/use-cashiroo';
+import { getCsrfToken } from '@/lib/csrf';
 import { cn } from '@/lib/utils';
 
 interface CopilotMessage {
@@ -37,14 +38,6 @@ const defaultQuickPrompts = [
     'Status WhatsApp Gateway',
     'Apa rencana Fase 1 berikutnya?',
 ];
-
-function getCsrfToken(): string {
-    return (
-        document
-            .querySelector('meta[name="csrf-token"]')
-            ?.getAttribute('content') ?? ''
-    );
-}
 
 export function AiCopilotTrigger() {
     const { open, toggleOpen } = useAiCopilot();

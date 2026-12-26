@@ -1,11 +1,9 @@
-import { Head, Link, useForm } from '@inertiajs/react';
+import { Head, Link } from '@inertiajs/react';
 import { ArrowLeft, Ban, Printer } from 'lucide-react';
 import { useState } from 'react';
-import {
-    type OutletReceiptMeta,
-    type ReceiptData,
-    ThermalReceiptDialog,
-} from '@/components/pos/thermal-receipt-dialog';
+import { PageHeader } from '@/components/common/page-header';
+import { ThermalReceiptDialog } from '@/components/pos/thermal-receipt-dialog';
+import { VoidTransactionDialog } from '@/components/pos/void-transaction-dialog';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import {
@@ -15,28 +13,17 @@ import {
     CardHeader,
     CardTitle,
 } from '@/components/ui/card';
-import {
-    Dialog,
-    DialogContent,
-    DialogDescription,
-    DialogFooter,
-    DialogHeader,
-    DialogTitle,
-} from '@/components/ui/dialog';
-import { Input } from '@/components/ui/input';
-import { Label } from '@/components/ui/label';
 import { useCashiroo } from '@/hooks/use-cashiroo';
 import { formatRupiah, PAYMENT_METHOD_LABELS } from '@/lib/format';
-
-type PosHistoryProps = {
-    transactions: ReceiptData[];
-    outletReceipt: OutletReceiptMeta;
-};
+import type { OutletReceiptMeta, ReceiptData } from '@/types';
 
 export default function PosHistory({
     transactions,
     outletReceipt,
-}: PosHistoryProps) {
+}: {
+    transactions: ReceiptData[];
+    outletReceipt: OutletReceiptMeta;
+}) {
     const { hasPermission } = useCashiroo();
     const canVoid = hasPermission('core.pos.void');
 
@@ -45,46 +32,23 @@ export default function PosHistory({
     );
     const [voidTarget, setVoidTarget] = useState<ReceiptData | null>(null);
 
-    const voidForm = useForm({ reason: '' });
-
-    const submitVoid = (event: React.FormEvent) => {
-        event.preventDefault();
-
-        if (!voidTarget) {
-            return;
-        }
-
-        voidForm.post(`/pos/transactions/${voidTarget.id}/void`, {
-            preserveScroll: true,
-            onSuccess: () => {
-                voidForm.reset();
-                setVoidTarget(null);
-            },
-        });
-    };
-
     return (
         <>
             <Head title="Riwayat Transaksi" />
 
             <div className="flex flex-1 flex-col gap-6 p-4 md:p-6">
-                <div className="flex flex-wrap items-center justify-between gap-3">
-                    <div>
-                        <h1 className="text-2xl font-semibold tracking-tight">
-                            Riwayat Transaksi &amp; Nota
-                        </h1>
-                        <p className="text-sm text-muted-foreground">
-                            Cetak ulang struk thermal atau batalkan (void) nota
-                            yang salah input.
-                        </p>
-                    </div>
-                    <Button asChild variant="outline" size="sm">
-                        <Link href="/pos">
-                            <ArrowLeft className="mr-2 size-4" />
-                            Kembali ke Kasir
-                        </Link>
-                    </Button>
-                </div>
+                <PageHeader
+                    title="Riwayat Transaksi & Nota"
+                    description="Cetak ulang struk thermal atau batalkan (void) nota yang salah input."
+                    actions={
+                        <Button asChild variant="outline" size="sm">
+                            <Link href="/pos">
+                                <ArrowLeft className="mr-2 size-4" />
+                                Kembali ke Kasir
+                            </Link>
+                        </Button>
+                    }
+                />
 
                 <Card>
                     <CardHeader>
@@ -186,56 +150,10 @@ export default function PosHistory({
                     </CardContent>
                 </Card>
 
-                <Dialog
-                    open={voidTarget !== null}
-                    onOpenChange={(open) => !open && setVoidTarget(null)}
-                >
-                    <DialogContent className="sm:max-w-md">
-                        <form onSubmit={submitVoid}>
-                            <DialogHeader>
-                                <DialogTitle>Batalkan (Void) Nota</DialogTitle>
-                                <DialogDescription>
-                                    Nota {voidTarget?.invoice_number} akan
-                                    dibatalkan dan stok barang akan dikembalikan
-                                    otomatis.
-                                </DialogDescription>
-                            </DialogHeader>
-                            <div className="grid gap-2 py-4">
-                                <Label htmlFor="void-reason">
-                                    Alasan Pembatalan
-                                </Label>
-                                <Input
-                                    id="void-reason"
-                                    value={voidForm.data.reason}
-                                    onChange={(e) =>
-                                        voidForm.setData(
-                                            'reason',
-                                            e.target.value,
-                                        )
-                                    }
-                                    placeholder="Contoh: Salah input jumlah barang"
-                                    required
-                                />
-                            </div>
-                            <DialogFooter>
-                                <Button
-                                    type="button"
-                                    variant="outline"
-                                    onClick={() => setVoidTarget(null)}
-                                >
-                                    Tutup
-                                </Button>
-                                <Button
-                                    type="submit"
-                                    variant="destructive"
-                                    disabled={voidForm.processing}
-                                >
-                                    Konfirmasi Void
-                                </Button>
-                            </DialogFooter>
-                        </form>
-                    </DialogContent>
-                </Dialog>
+                <VoidTransactionDialog
+                    transaction={voidTarget}
+                    onClose={() => setVoidTarget(null)}
+                />
 
                 <ThermalReceiptDialog
                     receipt={selectedReceipt}

@@ -11,43 +11,7 @@ import {
 } from '@/components/ui/dialog';
 import { Separator } from '@/components/ui/separator';
 import { formatQty, formatRupiah, PAYMENT_METHOD_LABELS } from '@/lib/format';
-
-export type ReceiptData = {
-    id: number;
-    invoice_number: string;
-    transacted_at: string | null;
-    cashier_name: string;
-    customer_name: string;
-    subtotal: number;
-    discount_amount: number;
-    total_amount: number;
-    paid_amount: number;
-    change_amount: number;
-    status: string;
-    notes: string | null;
-    void_reason?: string | null;
-    items: {
-        item_name: string;
-        unit: string;
-        quantity: number;
-        unit_price: number;
-        discount_amount: number;
-        subtotal: number;
-    }[];
-    payments: {
-        method: string;
-        amount: number;
-        reference: string | null;
-    }[];
-};
-
-export type OutletReceiptMeta = {
-    name: string;
-    phone: string | null;
-    address: string | null;
-    receipt_header: string | null;
-    receipt_footer: string | null;
-} | null;
+import type { OutletReceiptMeta, ReceiptData } from '@/types';
 
 export function ThermalReceiptDialog({
     receipt,

@@ -1,11 +1,6 @@
 import { router } from '@inertiajs/react';
-import {
-    AlertTriangle,
-    Bell,
-    CheckCheck,
-    CheckCircle2,
-    Info,
-} from 'lucide-react';
+import { Bell, CheckCheck } from 'lucide-react';
+import { NotificationLevelIcon } from '@/components/common/notification-level-icon';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import {
@@ -18,17 +13,6 @@ import {
 } from '@/components/ui/dropdown-menu';
 import { useCashiroo } from '@/hooks/use-cashiroo';
 import type { OutletNotificationItem } from '@/types';
-
-function levelIcon(level: string) {
-    switch (level) {
-        case 'success':
-            return <CheckCircle2 className="mt-0.5 size-4 shrink-0 text-emerald-500" />;
-        case 'warning':
-            return <AlertTriangle className="mt-0.5 size-4 shrink-0 text-amber-500" />;
-        default:
-            return <Info className="mt-0.5 size-4 shrink-0 text-sky-500" />;
-    }
-}
 
 export function HeaderNotifications() {
     const { notifications } = useCashiroo();
@@ -116,7 +100,7 @@ export function HeaderNotifications() {
                                 onClick={() => handleNotificationClick(item)}
                                 className="flex cursor-pointer items-start gap-2.5 rounded-none px-3 py-2.5 focus:bg-accent"
                             >
-                                {levelIcon(item.level)}
+                                <NotificationLevelIcon level={item.level} />
                                 <div className="min-w-0 flex-1 space-y-0.5">
                                     <div className="flex items-center justify-between gap-2">
                                         <p className="truncate text-xs font-semibold">
